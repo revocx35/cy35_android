@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only the system CAs are platform-trusted (a CA someone adds to the phone must not be able to read the session);
+  a certificate the owner trusts for their own box is handled inside the app (ServerTrust), scoped to that host.
+  Cleartext is allowed at this level because CY35 is a plain-HTTP appliance on its own guest network.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

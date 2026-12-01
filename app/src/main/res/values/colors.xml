@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The web UI's brand red (style.css brand red) and its near-black background. -->
+    <color name="accent">#E8192C</color>
+    <color name="window_bg">#05060A</color>
+</resources>
