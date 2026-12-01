@@ -43,8 +43,10 @@ third-party service** — it drives the Pi over the guest network and renders wh
    stop) is a one-key JSON command on the same socket, echoed back as a new `state` frame — the UI shows the
    device's truth, not its own guess.
 3. The radar screens poll their endpoints at the web client's cadence (OLS 1.5 s, BT 2 s) and POST the runs
-   (`/api/ols/deauth` with a BSSID set and the mode, `/api/bt/attack`, `/api/bt/spam`). Run state is polled
-   separately so counters and the log lines stay live.
+   (`/api/ols/deauth` with a BSSID set and the mode, `/api/bt/attack`, `/api/bt/spam` with a `collections` list).
+   Run state is polled separately so counters and the log lines stay live. A spam run may cover several payload
+   lists at once and answers `selected` plus a per-list `counts` map, which is what the per-row buttons and
+   counters are drawn from — one list is just a one-element list.
 
 ## 4. Security model
 

@@ -92,13 +92,14 @@ class ApiClientTest {
             json(
                 """{"iface":"wlan1","ok":true,"err":"","paused":false,"age":1.2,"sweeps":4,
                 "contacts":[{"bssid":"aa:bb:cc:dd:ee:ff","ssid":"Misafir","rssi":-61.0,"freq":2437000,"band":"2.4G",
-                "chan":6,"sec":"WPA2","dist":2.4,"own":false,"windows":3}]}""",
+                "chan":6,"sec":"WPA2","pmf":"required","dist":2.4,"own":false,"windows":3}]}""",
             ),
         )
         val st = api.ols()
         assertEquals(1, st.contacts.size)
         assertEquals("Misafir", st.contacts[0].ssid)
         assertEquals(6, st.contacts[0].chan)
+        assertEquals("required", st.contacts[0].pmf)
         assertEquals(4, st.sweeps)
     }
 
@@ -133,13 +134,16 @@ class ApiClientTest {
 
     @Test
     fun spamCatalogueAndStart() = runBlocking {
-        server.enqueue(json("""{"state":"idle","collections":[{"id":"fast_pair","name":"Fast Pair","target":"Android","distance":"close"}]}"""))
+        server.enqueue(json("""{"state":"idle","collections":[{"id":"fast_pair","name":"Fast Pair","target":"Android","distance":"close","payloads":2}]}"""))
         val st = api.spam()
         assertEquals("fast_pair", st.collections[0].id)
         server.takeRequest()
-        server.enqueue(json("""{"state":"running","adverts":0}"""))
-        api.startSpam("fast_pair")
-        assertEquals("fast_pair", Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject["collection"]!!.jsonPrimitive.content)
+        server.enqueue(json("""{"state":"running","adverts":0,"selected":["fast_pair"],"counts":{"fast_pair":3}}"""))
+        val run = api.startSpam(listOf("fast_pair"))
+        assertEquals(3, run.counts["fast_pair"])
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertEquals("fast_pair", body["collections"]!!.jsonArray[0].jsonPrimitive.content)
+        assertEquals(listOf("fast_pair"), run.selected)
     }
 
     @Test

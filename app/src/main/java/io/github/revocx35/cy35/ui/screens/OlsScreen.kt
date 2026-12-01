@@ -173,7 +173,16 @@ fun OlsScreen(controller: AppController, modifier: Modifier = Modifier) {
                     GButton("R77-1 AUTH", { controller.launchCatching { controller.attack(selected.toList(), "auth") } }, tone = Tone.Danger, enabled = !running)
                     if (running) GButton("ABORT", { controller.launchCatching { controller.stopAttack() } }, tone = Tone.Danger)
                 }
-                Text("A deauth kicks the APs' clients off; auth floods the join path (WPA3 does not stop it).", style = Cy35Type.tiny, color = c.muted)
+                val pmfRequired = selected.any { id -> state.contacts.firstOrNull { it.bssid == id }?.pmf == "required" }
+                Text(
+                    if (pmfRequired) {
+                        "A selected network requires PMF: 802.11w clients ignore an unprotected deauth, so R37M may not visibly kick them — R77-1 still jams the join path."
+                    } else {
+                        "A deauth kicks the APs' clients off; auth floods the join path (WPA3 does not stop it)."
+                    },
+                    style = Cy35Type.tiny,
+                    color = if (pmfRequired) c.warn else c.muted,
+                )
             }
         }
 
@@ -215,7 +224,11 @@ private fun WifiRow(ct: Contact, selected: Boolean, onToggle: () -> Unit) {
             Spacer(Modifier.width(8.dp))
             Text("${ct.rssi.toInt()} dBm", style = Cy35Type.tiny, color = c.text2)
         }
-        Micro("${ct.band} · CH ${ct.chan} · ${ct.sec.ifBlank { "—" }}", color = c.muted)
+        Micro(
+            "${ct.band} · CH ${ct.chan} · ${ct.sec.ifBlank { "—" }}" +
+                if (ct.pmf.isNotBlank()) " · " + if (ct.pmf == "required") "PMF REQUIRED" else "PMF" else "",
+            color = if (ct.pmf == "required") c.warn else c.muted,
+        )
         if (selected) {
             Row(Modifier.fillMaxWidth().padding(top = 3.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.weight(1f).height(2.dp).background(c.red))

@@ -13,7 +13,7 @@ what a phone does better (a real audio sink, native gestures, a persistent sessi
 |---|---|
 | **İRBİS-E** (RX) | spectrum + waterfall from the Pi's DSP, tap/drag to tune, ± step buttons and four step sizes, band presets (FM/AIR/VHF/UHF/PMR/ISM), mode (WBFM/NFM/AM), gain, AGC, squelch, bandwidth, LISTEN/HOLD |
 | **OLS-35** | the Wi-Fi radar: blips and a sortable list, multi-select (rows or blips), R37M deauth and R77-1 auth-flood runs with live counters, pause, SSID filter, range |
-| **KHİBİNY-M** | the Bluetooth radar: passive LE/classic discovery, selection, R74M WhisperPair (Fast Pair advertisers), SAP-158 spam with the payload collections, sound playback on the target and file upload |
+| **KHİBİNY-M** | the Bluetooth radar: passive LE/classic discovery, selection, R74M WhisperPair (Fast Pair advertisers), SAP-158 spam with a control per payload list (each starts and stops on its own, several can run together with per-list counters), sound playback on the target and file upload |
 | **Settings** | guest Wi-Fi SSID/password (hostapd restarts), account change, screen privacy, sign out |
 
 The runs write to the air, so every one of them is a two-tap **armed** button and shows the box's own counters

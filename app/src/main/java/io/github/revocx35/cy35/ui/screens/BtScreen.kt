@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -262,43 +263,81 @@ private fun DeviceSheet(
     }
 }
 
-/** SAP-158: pick a payload collection, start/stop, watch the advert counter. */
+/**
+ * SAP-158: one control per list, the F-Droid BLE Spam app's shape. A list starts and stops on its own,
+ * ticked lists can be started together, and every row counts its own adverts so a combined run stays readable.
+ */
 @Composable
 private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
     val c = Cy35.colors
     var state by remember { mutableStateOf(SpamState()) }
     var collections by remember { mutableStateOf<List<Collection>>(emptyList()) }
+    val selected = remember { mutableStateListOf<String>() }
+    val running = state.running
+    val mine = state.selected
+
     LaunchedEffect(Unit) {
-        runCatching { controller.spam() }.onSuccess { state = it; collections = it.collections }
         while (isActive) {
-            runCatching { controller.spam() }.onSuccess { state = it; if (it.collections.isNotEmpty()) collections = it.collections }
+            runCatching { controller.spam() }.onSuccess {
+                state = it
+                if (it.collections.isNotEmpty()) collections = it.collections
+            }
             delay(1000)
         }
     }
+
+    fun start(ids: List<String>) {
+        controller.launchCatching { state = controller.startSpam(ids) }
+    }
+
     Dialog(onDismissRequest = onClose) {
         GlassPanel(Modifier.fillMaxWidth(), filled = true, corner = 20.dp) {
-            Text("SAP-158", style = Cy35Type.title, color = c.text)
-            Micro("BLE ADVERTISEMENT SPAM · ${state.state.uppercase()} · ${state.adverts} ADVERTS")
+            Text("SAP-158", style = Cy35Type.title)
+            Micro("BLE AD SPAM · ${state.state.uppercase()} · ${state.adverts} ADVERTS")
             for (col in collections) {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(col.name, style = Cy35Type.small, color = c.text)
-                        Micro("${col.target} · ${col.distance}")
+                val isMine = col.id in mine
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        Modifier.weight(1f).clickable(enabled = !running) {
+                            if (col.id in selected) selected.remove(col.id) else selected.add(col.id)
+                        },
+                    ) {
+                        Text(
+                            (if (col.id in selected || isMine) "▣ " else "▢ ") + col.name,
+                            style = Cy35Type.small,
+                            color = c.text,
+                        )
+                        Micro("${col.target} · ${col.distance} · ${col.payloads} payload(s)", color = if (isMine) c.red else c.muted)
                     }
+                    Text(
+                        "${state.counts[col.id] ?: 0}",
+                        style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily),
+                        color = c.warn,
+                    )
+                    Spacer(Modifier.width(8.dp))
                     GButton(
-                        "START",
-                        { controller.launchCatching { state = controller.startSpam(col.id) } },
-                        tone = Tone.Primary,
-                        enabled = !state.running,
+                        if (isMine) "STOP" else "START",
+                        {
+                            if (isMine) controller.launchCatching { state = controller.stopSpam() }
+                            else start(listOf(col.id))
+                        },
+                        tone = if (isMine) Tone.Danger else Tone.Primary,
+                        enabled = isMine || !running,
                     )
                 }
             }
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.running) GButton("STOP", { controller.launchCatching { state = controller.stopSpam() } }, tone = Tone.Danger)
+                if (!running) {
+                    GButton(
+                        if (selected.isEmpty()) "START SELECTED" else "START ${selected.size} SELECTED",
+                        { start(selected.toList()) },
+                        tone = Tone.Primary,
+                        enabled = selected.isNotEmpty(),
+                    )
+                } else {
+                    GButton("STOP", { controller.launchCatching { state = controller.stopSpam() } }, tone = Tone.Danger)
+                }
                 GButton("CLOSE", onClose, tone = Tone.Quiet)
             }
             if (state.err.isNotBlank()) Text(state.err, style = Cy35Type.tiny, color = c.red)

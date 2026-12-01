@@ -96,6 +96,8 @@ data class Contact(
     val band: String = "",
     val chan: Int = 0,
     val sec: String = "",
+    /** 802.11w: "required" / "capable" / "" — see `wifiscan._pmf`. */
+    val pmf: String = "",
     val dist: Double = 0.0,
     val own: Boolean = false,
     val windows: Int = 1,
@@ -184,12 +186,23 @@ data class AttackState(
 ) 
 
 @Serializable
-data class Collection(val id: String = "", val name: String = "", val target: String = "", val distance: String = "")
+data class Collection(
+    val id: String = "",
+    val name: String = "",
+    val target: String = "",
+    val distance: String = "",
+    /** How many payload shapes the list carries. */
+    val payloads: Int = 0,
+)
 
 @Serializable
 data class SpamState(
     val state: String = "idle",
     val collection: String = "",
+    /** The lists this run advertises (one or more). */
+    val selected: List<String> = emptyList(),
+    /** Adverts per list id, for the per-row counters. */
+    val counts: Map<String, Int> = emptyMap(),
     val adverts: Int = 0,
     val err: String = "",
     val log: List<RunLogEntry> = emptyList(),
@@ -200,7 +213,12 @@ data class SpamState(
 }
 
 @Serializable
-data class SpamRequest(val collection: String = "", val stop: Boolean = false)
+data class SpamRequest(
+    val collections: List<String> = emptyList(),
+    /** First list, so a box that predates `collections` still starts one. */
+    val collection: String = "",
+    val stop: Boolean = false,
+)
 
 @Serializable
 data class MediaItem(val name: String = "", val size: Long = 0, val secs: Double = 0.0)

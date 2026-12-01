@@ -234,7 +234,8 @@ class ApiClient(baseClient: OkHttpClient, val baseUrl: HttpUrl) {
 
     suspend fun spam(): SpamState = get("/api/bt/spam")
 
-    suspend fun startSpam(collection: String): SpamState = send("POST", "/api/bt/spam", SpamRequest(collection = collection))
+    /** `POST /api/bt/spam {collections:[…]}` — one run over one or more lists. */
+    suspend fun startSpam(collections: List<String>): SpamState = send("POST", "/api/bt/spam", SpamRequest(collections = collections, collection = collections.firstOrNull().orEmpty()))
 
     suspend fun stopSpam(): SpamState = send("POST", "/api/bt/spam", SpamRequest(stop = true))
 
