@@ -8,7 +8,10 @@ Newest last. One entry per version: what changed and why.
   its own, ticked lists can be started together, and each row counts its own adverts. The box's `easy_setup` list
   gained two Samsung payloads (a second Buds shape and a SmartThings onboarding advert), so it is four shapes
   instead of two.
-- Server side (`/opt/cy35/blespam.py`, `/api/bt/spam`) takes `{collections: […]}` and returns `selected` + per-list
+- The Wi-Fi radar reads 802.11w from the RSN capabilities, labels a network that requires PMF and warns when one
+  is selected: 802.11w clients ignore an unprotected deauth, so R37M legitimately cannot kick them and R77-1 is
+  the run that still bites. Deauth bursts now also send disassociation frames with rotated reason codes.
+- Server side (`/opt/cy35/blespam.py`, `wifiscan.py`, `deauth.py`, `/api/bt/spam`) takes `{collections: […]}` and returns `selected` + per-list
   `counts`; `{collection: id}` still works, so an older build keeps running one list.
 
 ## 1.0.0 — first native client
