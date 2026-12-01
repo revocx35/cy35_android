@@ -134,15 +134,18 @@ class ApiClientTest {
 
     @Test
     fun spamCatalogueAndStart() = runBlocking {
-        server.enqueue(json("""{"state":"idle","collections":[{"id":"fast_pair","name":"Fast Pair","target":"Android","distance":"close","payloads":2}]}"""))
+        server.enqueue(json("""{"state":"idle","collections":[{"id":"fast_pair","name":"Fast Pair","target":"Android","distance":"close","payloads":2,
+        "items":[{"id":"fast_pair","name":"New Fast Pair device"}]}]}"""))
         val st = api.spam()
         assertEquals("fast_pair", st.collections[0].id)
+        assertEquals("New Fast Pair device", st.collections[0].items[0].name)
         server.takeRequest()
         server.enqueue(json("""{"state":"running","adverts":0,"selected":["fast_pair"],"counts":{"fast_pair":3}}"""))
-        val run = api.startSpam(listOf("fast_pair"))
+        val run = api.startSpam(listOf("fast_pair"), listOf("fast_pair"))
         assertEquals(3, run.counts["fast_pair"])
         val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
         assertEquals("fast_pair", body["collections"]!!.jsonArray[0].jsonPrimitive.content)
+        assertEquals("fast_pair", body["payloads"]!!.jsonArray[0].jsonPrimitive.content)
         assertEquals(listOf("fast_pair"), run.selected)
     }
 

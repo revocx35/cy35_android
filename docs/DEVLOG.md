@@ -2,6 +2,13 @@
 
 Newest last. One entry per version: what changed and why.
 
+## 1.2.0 — payload toggles, readable spam sheet
+
+- Each list opens into its own payload screen (the BLE Spam app's category screen): tick the shapes to send, or
+  START the whole list; a TICK ALL/NONE helper, and per-payload counters so it is visible what actually went out.
+- The sheet is a full-height overlay on a phone — the side column was 45 px tall and the rows were unreadable.
+- `/api/bt/spam` takes `payloads` and answers `payload_counts`; the catalogue carries each payload's id and label.
+
 ## 1.1.0 — per-list SAP-158 controls
 
 - SAP-158 is a list of controls now, the shape of the F-Droid BLE Spam app: every payload list starts and stops on
@@ -11,7 +18,10 @@ Newest last. One entry per version: what changed and why.
 - The Wi-Fi radar reads 802.11w from the RSN capabilities, labels a network that requires PMF and warns when one
   is selected: 802.11w clients ignore an unprotected deauth, so R37M legitimately cannot kick them and R77-1 is
   the run that still bites. Deauth bursts now also send disassociation frames with rotated reason codes.
-- Server side (`/opt/cy35/blespam.py`, `wifiscan.py`, `deauth.py`, `/api/bt/spam`) takes `{collections: […]}` and returns `selected` + per-list
+- Each list opens into its own payload toggles (the BLE Spam app's category screen): tick the shapes to send, or
+  start the whole list; per-payload counters show what actually went out.
+- Server side (`/opt/cy35/blespam.py`, `wifiscan.py`, `deauth.py`, `/api/bt/spam`) takes `{collections: […],
+  payloads: […]}`, and every payload has its own id and returns `selected` + per-list
   `counts`; `{collection: id}` still works, so an older build keeps running one list.
 
 ## 1.0.0 — first native client

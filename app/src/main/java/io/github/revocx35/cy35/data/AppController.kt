@@ -377,7 +377,8 @@ class AppController(private val graph: AppGraph) {
 
     suspend fun spam(): SpamState = withContext(Dispatchers.IO) { mustApi().spam().also { _spam.value = it } }
 
-    suspend fun startSpam(collections: List<String>): SpamState = withContext(Dispatchers.IO) { mustApi().startSpam(collections).also { _spam.value = it } }
+    suspend fun startSpam(collections: List<String>, payloads: List<String> = emptyList()): SpamState =
+        withContext(Dispatchers.IO) { mustApi().startSpam(collections, payloads).also { _spam.value = it } }
 
     suspend fun stopSpam(): SpamState = withContext(Dispatchers.IO) { mustApi().stopSpam().also { _spam.value = it } }
 

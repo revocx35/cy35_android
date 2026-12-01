@@ -186,6 +186,9 @@ data class AttackState(
 ) 
 
 @Serializable
+data class PayloadItem(val id: String = "", val name: String = "")
+
+@Serializable
 data class Collection(
     val id: String = "",
     val name: String = "",
@@ -193,6 +196,8 @@ data class Collection(
     val distance: String = "",
     /** How many payload shapes the list carries. */
     val payloads: Int = 0,
+    /** The shapes themselves, each individually selectable. */
+    val items: List<PayloadItem> = emptyList(),
 )
 
 @Serializable
@@ -203,6 +208,8 @@ data class SpamState(
     val selected: List<String> = emptyList(),
     /** Adverts per list id, for the per-row counters. */
     val counts: Map<String, Int> = emptyMap(),
+    /** Adverts per payload id, for the drill-down counters. */
+    val payload_counts: Map<String, Int> = emptyMap(),
     val adverts: Int = 0,
     val err: String = "",
     val log: List<RunLogEntry> = emptyList(),
@@ -215,6 +222,8 @@ data class SpamState(
 @Serializable
 data class SpamRequest(
     val collections: List<String> = emptyList(),
+    /** Narrows the run to these payload ids; empty means every payload of the list. */
+    val payloads: List<String> = emptyList(),
     /** First list, so a box that predates `collections` still starts one. */
     val collection: String = "",
     val stop: Boolean = false,

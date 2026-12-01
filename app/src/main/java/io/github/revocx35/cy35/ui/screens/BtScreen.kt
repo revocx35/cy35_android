@@ -264,16 +264,18 @@ private fun DeviceSheet(
 }
 
 /**
- * SAP-158: one control per list, the F-Droid BLE Spam app's shape. A list starts and stops on its own,
- * ticked lists can be started together, and every row counts its own adverts so a combined run stays readable.
+ * SAP-158, two levels like the F-Droid BLE Spam app: the sheet lists the payload lists, tapping one opens its
+ * payload toggles, and every list starts and stops on its own from either level. Nothing ticked means "all".
  */
 @Composable
 private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
     val c = Cy35.colors
     var state by remember { mutableStateOf(SpamState()) }
     var collections by remember { mutableStateOf<List<Collection>>(emptyList()) }
-    val selected = remember { mutableStateListOf<String>() }
+    var openId by remember { mutableStateOf<String?>(null) }
+    val picked = remember { mutableStateListOf<String>() }
     val running = state.running
+    val col = collections.firstOrNull { it.id == openId }
     val mine = state.selected
 
     LaunchedEffect(Unit) {
@@ -286,59 +288,87 @@ private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
         }
     }
 
-    fun start(ids: List<String>) {
-        controller.launchCatching { state = controller.startSpam(ids) }
+    fun start(collection: String, payloads: List<String>) {
+        controller.launchCatching { state = controller.startSpam(listOf(collection), payloads) }
     }
 
     Dialog(onDismissRequest = onClose) {
         GlassPanel(Modifier.fillMaxWidth(), filled = true, corner = 20.dp) {
-            Text("SAP-158", style = Cy35Type.title)
-            Micro("BLE AD SPAM · ${state.state.uppercase()} · ${state.adverts} ADVERTS")
-            for (col in collections) {
-                val isMine = col.id in mine
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(
-                        Modifier.weight(1f).clickable(enabled = !running) {
-                            if (col.id in selected) selected.remove(col.id) else selected.add(col.id)
-                        },
-                    ) {
-                        Text(
-                            (if (col.id in selected || isMine) "▣ " else "▢ ") + col.name,
-                            style = Cy35Type.small,
-                            color = c.text,
-                        )
-                        Micro("${col.target} · ${col.distance} · ${col.payloads} payload(s)", color = if (isMine) c.red else c.muted)
-                    }
-                    Text(
-                        "${state.counts[col.id] ?: 0}",
-                        style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily),
-                        color = c.warn,
-                    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (col != null) {
+                    GButton("‹", { openId = null; picked.clear() }, tone = Tone.Quiet)
                     Spacer(Modifier.width(8.dp))
-                    GButton(
-                        if (isMine) "STOP" else "START",
-                        {
-                            if (isMine) controller.launchCatching { state = controller.stopSpam() }
-                            else start(listOf(col.id))
-                        },
-                        tone = if (isMine) Tone.Danger else Tone.Primary,
-                        enabled = isMine || !running,
-                    )
+                }
+                Text(if (col != null) "SAP-158 · ${col.name.uppercase()}" else "SAP-158", style = Cy35Type.title, modifier = Modifier.weight(1f))
+                GButton("CLOSE", onClose, tone = Tone.Quiet)
+            }
+            Micro(
+                if (col != null) "BLE AD SPAM · ${state.state.uppercase()} · tick payloads, nothing ticked = all"
+                else "BLE AD SPAM · ${state.state.uppercase()} · ${state.adverts} ADVERTS",
+            )
+
+            if (col == null) {
+                for (item in collections) {
+                    val isMine = item.id in mine
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(
+                            Modifier.weight(1f).clickable(enabled = !running) { openId = item.id; picked.clear() },
+                        ) {
+                            Text(item.name, style = Cy35Type.small, color = c.text)
+                            Micro("${item.target} · ${item.distance} · ${item.payloads} payload(s)", color = if (isMine) c.red else c.muted)
+                        }
+                        Text("${state.counts[item.id] ?: 0}", style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily), color = c.warn)
+                        Spacer(Modifier.width(8.dp))
+                        GButton(
+                            if (isMine) "STOP" else "START",
+                            { if (isMine) controller.launchCatching { state = controller.stopSpam() } else start(item.id, emptyList()) },
+                            tone = if (isMine) Tone.Danger else Tone.Primary,
+                            enabled = isMine || !running,
+                        )
+                    }
+                }
+            } else {
+                for (item in col.items) {
+                    val isMine = col.id in mine && (state.payload_counts[item.id] ?: 0) > 0
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            (if (item.id in picked) "▣ " else "▢ ") + item.name,
+                            style = Cy35Type.tiny,
+                            color = c.text,
+                            modifier = Modifier.weight(1f).clickable(enabled = !running) {
+                                if (item.id in picked) picked.remove(item.id) else picked.add(item.id)
+                            },
+                        )
+                        Text("${state.payload_counts[item.id] ?: 0}", style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily), color = c.warn)
+                        Spacer(Modifier.width(8.dp))
+                        GButton(
+                            "SEND",
+                            { start(col.id, listOf(item.id)) },
+                            tone = Tone.Quiet,
+                            enabled = !running || isMine,
+                        )
+                    }
                 }
             }
+
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (!running) {
-                    GButton(
-                        if (selected.isEmpty()) "START SELECTED" else "START ${selected.size} SELECTED",
-                        { start(selected.toList()) },
-                        tone = Tone.Primary,
-                        enabled = selected.isNotEmpty(),
-                    )
-                } else {
+                if (running) {
                     GButton("STOP", { controller.launchCatching { state = controller.stopSpam() } }, tone = Tone.Danger)
+                } else if (col != null) {
+                    GButton(
+                        if (picked.isEmpty()) "START WHOLE LIST" else "START ${picked.size} PAYLOAD(S)",
+                        { start(col.id, picked.toList()) },
+                        tone = Tone.Primary,
+                    )
                 }
-                GButton("CLOSE", onClose, tone = Tone.Quiet)
+                if (col != null && !running) {
+                    GButton(
+                        if (picked.size == col.items.size) "TICK NONE" else "TICK ALL",
+                        { if (picked.size == col.items.size) picked.clear() else { picked.clear(); picked.addAll(col.items.map { it.id }) } },
+                        tone = Tone.Quiet,
+                    )
+                }
             }
             if (state.err.isNotBlank()) Text(state.err, style = Cy35Type.tiny, color = c.red)
         }
