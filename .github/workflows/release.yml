@@ -40,7 +40,7 @@ jobs:
           ls -l app/build/outputs/apk/release/
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: geran-android-release
+          name: cy35-android-release
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
       - name: Create the release or attach to it
@@ -52,6 +52,6 @@ jobs:
             gh release upload "$TAG" app/build/outputs/apk/release/*.apk --clobber
           else
             gh release create "$TAG" app/build/outputs/apk/release/*.apk --verify-tag \
-              --title "geran for Android ${TAG#v}" \
+              --title "CY35 for Android ${TAG#v}" \
               --notes "Built from \`${TAG}\`. Signed release APK attached; see README.md for what is in it."
           fi
