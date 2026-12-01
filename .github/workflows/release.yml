@@ -43,6 +43,8 @@ jobs:
           name: cy35-android-release
           path: app/build/outputs/apk/release/*.apk
           retention-days: 30
+      - name: Give the APK the release's name
+        run: mv app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/cy35-android-${GITHUB_REF_NAME#v}.apk"
       - name: Create the release or attach to it
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
