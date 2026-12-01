@@ -188,6 +188,15 @@ data class AttackState(
 @Serializable
 data class PayloadItem(val id: String = "", val name: String = "")
 
+/** One device list of a collection (a payload family). */
+@Serializable
+data class PayloadList(
+    val id: String = "",
+    val name: String = "",
+    val payloads: Int = 0,
+    val items: List<PayloadItem> = emptyList(),
+)
+
 @Serializable
 data class Collection(
     val id: String = "",
@@ -198,6 +207,8 @@ data class Collection(
     val payloads: Int = 0,
     /** The shapes themselves, each individually selectable. */
     val items: List<PayloadItem> = emptyList(),
+    /** The device lists those shapes are grouped into. */
+    val lists: List<PayloadList> = emptyList(),
 )
 
 @Serializable

@@ -5,6 +5,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -264,8 +268,11 @@ private fun DeviceSheet(
 }
 
 /**
- * SAP-158, two levels like the F-Droid BLE Spam app: the sheet lists the payload lists, tapping one opens its
- * payload toggles, and every list starts and stops on its own from either level. Nothing ticked means "all".
+ * SAP-158, the BLE Spam app's shape: a collection list, then one screen per collection with its device lists
+ * (each with an ALL/NONE toggle) and a checkbox per payload, with START/STOP at the bottom.
+ *
+ * START/STOP follows the *run*, not the selection: a stopped run with a remembered selection must still offer
+ * START.
  */
 @Composable
 private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
@@ -276,7 +283,6 @@ private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
     val picked = remember { mutableStateListOf<String>() }
     val running = state.running
     val col = collections.firstOrNull { it.id == openId }
-    val mine = state.selected
 
     LaunchedEffect(Unit) {
         while (isActive) {
@@ -288,8 +294,9 @@ private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
         }
     }
 
-    fun start(collection: String, payloads: List<String>) {
-        controller.launchCatching { state = controller.startSpam(listOf(collection), payloads) }
+    fun start(collection: String?) {
+        val id = collection ?: return
+        controller.launchCatching { state = controller.startSpam(listOf(id), picked.toList()) }
     }
 
     Dialog(onDismissRequest = onClose) {
@@ -299,54 +306,78 @@ private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
                     GButton("‹", { openId = null; picked.clear() }, tone = Tone.Quiet)
                     Spacer(Modifier.width(8.dp))
                 }
-                Text(if (col != null) "SAP-158 · ${col.name.uppercase()}" else "SAP-158", style = Cy35Type.title, modifier = Modifier.weight(1f))
+                Text(
+                    if (col != null) col.name.uppercase() else "SAP-158",
+                    style = Cy35Type.title,
+                    modifier = Modifier.weight(1f),
+                )
                 GButton("CLOSE", onClose, tone = Tone.Quiet)
             }
             Micro(
-                if (col != null) "BLE AD SPAM · ${state.state.uppercase()} · tick payloads, nothing ticked = all"
-                else "BLE AD SPAM · ${state.state.uppercase()} · ${state.adverts} ADVERTS",
+                if (col != null) "${col.payloads} payloads in ${col.lists.size} lists · ${col.target} · ${col.distance}"
+                else "BLE AD SPAM · ${state.state.uppercase()} · ${state.adverts} adverts",
             )
 
-            if (col == null) {
-                for (item in collections) {
-                    val isMine = item.id in mine
-                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                if (col == null) {
+                    for (item in collections) {
                         Column(
-                            Modifier.weight(1f).clickable(enabled = !running) { openId = item.id; picked.clear() },
+                            Modifier.fillMaxWidth().clickable(enabled = !running) {
+                                openId = item.id; picked.clear()
+                            }.padding(vertical = 8.dp),
                         ) {
                             Text(item.name, style = Cy35Type.small, color = c.text)
-                            Micro("${item.target} · ${item.distance} · ${item.payloads} payload(s)", color = if (isMine) c.red else c.muted)
+                            Micro("${item.target} · ${item.distance} · ${item.payloads} payloads")
                         }
-                        Text("${state.counts[item.id] ?: 0}", style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily), color = c.warn)
-                        Spacer(Modifier.width(8.dp))
-                        GButton(
-                            if (isMine) "STOP" else "START",
-                            { if (isMine) controller.launchCatching { state = controller.stopSpam() } else start(item.id, emptyList()) },
-                            tone = if (isMine) Tone.Danger else Tone.Primary,
-                            enabled = isMine || !running,
-                        )
                     }
-                }
-            } else {
-                for (item in col.items) {
-                    val isMine = col.id in mine && (state.payload_counts[item.id] ?: 0) > 0
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            (if (item.id in picked) "▣ " else "▢ ") + item.name,
-                            style = Cy35Type.tiny,
-                            color = c.text,
-                            modifier = Modifier.weight(1f).clickable(enabled = !running) {
-                                if (item.id in picked) picked.remove(item.id) else picked.add(item.id)
-                            },
-                        )
-                        Text("${state.payload_counts[item.id] ?: 0}", style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily), color = c.warn)
-                        Spacer(Modifier.width(8.dp))
-                        GButton(
-                            "SEND",
-                            { start(col.id, listOf(item.id)) },
-                            tone = Tone.Quiet,
-                            enabled = !running || isMine,
-                        )
+                } else {
+                    for (list in col.lists) {
+                        val ids = list.items.map { it.id }
+                        val on = ids.count { it in picked }
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                list.name.uppercase() + " (${list.payloads})",
+                                style = Cy35Type.micro,
+                                color = if (on > 0) c.warn else c.muted,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (on > 0) Text("$on", style = Cy35Type.tiny, color = c.warn)
+                            Spacer(Modifier.width(6.dp))
+                            GButton(
+                                if (on == ids.size) "NONE" else "ALL",
+                                {
+                                    if (on == ids.size) picked.removeAll(ids.toSet())
+                                    else picked.addAll(ids.filter { it !in picked })
+                                },
+                                tone = Tone.Quiet,
+                                enabled = !running,
+                            )
+                        }
+                        for (item in list.items) {
+                            val isPicked = item.id in picked
+                            val live = running && state.payload_counts.containsKey(item.id)
+                            Row(
+                                Modifier.fillMaxWidth()
+                                    .background(if (live) Color(0x33E8192C) else Color.Transparent)
+                                    .clickable(enabled = !running) {
+                                        if (isPicked) picked.remove(item.id) else picked.add(item.id)
+                                    }
+                                    .padding(vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    (if (isPicked) "▣ " else "▢ ") + item.name,
+                                    style = Cy35Type.tiny,
+                                    color = c.text,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    "${state.payload_counts[item.id] ?: 0}",
+                                    style = Cy35Type.tiny.copy(fontFamily = Cy35Type.mono.fontFamily),
+                                    color = c.warn,
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -357,16 +388,9 @@ private fun SpamDialog(controller: AppController, onClose: () -> Unit) {
                     GButton("STOP", { controller.launchCatching { state = controller.stopSpam() } }, tone = Tone.Danger)
                 } else if (col != null) {
                     GButton(
-                        if (picked.isEmpty()) "START WHOLE LIST" else "START ${picked.size} PAYLOAD(S)",
-                        { start(col.id, picked.toList()) },
+                        if (picked.isEmpty()) "START ALL" else "START ${picked.size} PAYLOAD(S)",
+                        { start(col.id) },
                         tone = Tone.Primary,
-                    )
-                }
-                if (col != null && !running) {
-                    GButton(
-                        if (picked.size == col.items.size) "TICK NONE" else "TICK ALL",
-                        { if (picked.size == col.items.size) picked.clear() else { picked.clear(); picked.addAll(col.items.map { it.id }) } },
-                        tone = Tone.Quiet,
                     )
                 }
             }

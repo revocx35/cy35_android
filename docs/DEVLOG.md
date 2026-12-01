@@ -2,6 +2,17 @@
 
 Newest last. One entry per version: what changed and why.
 
+## 1.3.0 — the BLE Spam app's screen, its payloads
+
+- The sheet is the reference app's flow: collection cards, then one screen per collection with its device lists
+  (ALL/NONE per list) and a checkbox per payload, START/STOP at the bottom.
+- Payloads are ported from simondankelmann/Bluetooth-LE-Spam: Continuity ProximityPair with its 17 device ids
+  (new device 0x07, not-your-device 0x01, AirTag 0x05), NearbyAction modals with the app's action ids and the
+  iOS 17 crash overrun, Samsung Easy Setup Buds (20 model ids) and Watch (26 ids) with their exact framing,
+  Swift Pair with the app's device names, Lovespouse play sequences, Fast Pair kept as the deprecated fallback.
+- **START/STOP followed the selection, not the run** — a stopped run kept the remembered selection and kept
+  showing STOP, so the next tap called stop again. It keys off the run state now, in the app and the web UI.
+
 ## 1.2.0 — payload toggles, readable spam sheet
 
 - Each list opens into its own payload screen (the BLE Spam app's category screen): tick the shapes to send, or

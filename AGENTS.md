@@ -47,6 +47,10 @@ repo on CT 132 (`/srv/fdroid`, then `fdroid update`).
 - Talk to anything but the receiver; add analytics or a third-party SDK.
 - Store the session cookie unencrypted, relax hostname verification, or trust user-installed CAs.
 - Commit keystores or `keystore.properties`.
+- SAP-158 payloads are **ported byte for byte** from simondankelmann/Bluetooth-LE-Spam (`AdvertisementSetGenerators/`):
+  same AD layouts, same device ids, same randomisation. Do not re-invent a payload — copy the generator, and keep
+  the collection → list → payload structure the UI and `/api/bt/spam` use.
+- A run button keys off `state == running`, never off the remembered selection, or a stopped run offers STOP again.
 - SAP-158 takes a `collections` list, never a single id only: keep `{collection: id}` accepted for older
   builds, and keep the per-list `counts` the rows render.
 - Change `hostapd.conf` handling client-side: the Pi regenerates it from `settings.json`, the app only posts the
